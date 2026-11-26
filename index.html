@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bitácora de hallazgos</title>
+
+    <style>
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid gray;
+        padding: 6px;
+      }
+      th {
+        background: navy;
+        color: white;
+      }
+      .vencido {
+        background-color: #ffd6d6;
+      }
+
+      .cerrado {
+        background-color: #d8f5d8;
+      }
+
+      body {
+        font-family: Arial, sans-serif; margin: 20px;
+      }
+
+      form {
+        display: grid; grid-template-columns: 140px 250px; gap: 6px; margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Bitácora de hallazgos de auditoría</h1>
+    <p>Prototipo por Ángel David Arellano Capistran · UTZAC</p>
+
+        <form id="formulario">
+      <label for="descripcion">Descripción: </label>
+      <input type="text" id="descripcion" required />
+
+      <label for="responsable">Responsable: </label>
+      <input type="text" id="responsable" required />
+
+      <label for="tipo">Tipo: </label>
+      <select id="tipo">
+        <option>No conformidad mayor</option>
+        <option>No conformidad menor</option>
+        <option>Observación</option>
+      </select>
+
+      <label for="auditoria">Auditoría</label>
+      <select id="auditoria">
+        <option>Interna</option>
+        <option>Externa</option>
+        <option>TISAX</option>
+      </select>
+
+      <label for="fecha">Fecha: </label>
+      <input type="date" id="fecha" required />
+
+      <button type="submit">Guardar</button>
+    </form>
+    
+    <p id="resumen"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Descripción</th>
+          <th>Tipo</th>
+          <th>Auditoría</th>
+          <th>Responsable</th>
+          <th>Fecha</th>
+          <th>Estatus</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tabla"></tbody>
+    </table>
+
+
+    <script>
+      let hallazgos = JSON.parse(localStorage.getItem("hallazgos")) || [];
+
+      function mostrar() {
+        const tabla = document.getElementById("tabla");
+        tabla.innerHTML = "";
+        const hoy = new Date().toLocaleDateString("en-CA");
+
+        let abiertos = 0;
+        let vencidos = 0;
+
+        for (let i = 0; i< hallazgos.length; i ++) {
+          const h = hallazgos[i];
+          let clase = "";
+          let boton = `<button onclick="cerrar(${i})">Cerrar</button>`;
+          if (h.estatus === "Cerrado") {
+            clase = "cerrado";
+            boton = "";
+          }else if(h.fecha < hoy){
+            abiertos++;
+            vencidos++;
+            clase = "vencido";
+          }else{
+            abiertos++;
+          }
+          tabla.innerHTML += `
+          <tr class="${clase}">
+            <td>${h.descripcion}</td>
+            <td>${h.tipo}</td>
+            <td>${h.auditoria}</td>
+            <td>${h.responsable}</td>
+            <td>${h.fecha}</td>
+            <td>${h.estatus}</td>
+            <td>${boton}</td>
+          </tr>`;
+        }
+        document.getElementById("resumen").textContent = `Total: ${hallazgos.length} | Abiertos: ${abiertos} | Vencidos: ${vencidos}`;
+      }
+
+      function guardar() {
+        localStorage.setItem("hallazgos", JSON.stringify(hallazgos));
+      }
+
+      function cerrar(i) {
+        hallazgos[i].estatus = "Cerrado";
+        guardar();
+        mostrar();
+
+      }
+
+      document
+        .getElementById("formulario")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+          const nuevo = {
+            descripcion: document.getElementById("descripcion").value.trim(),
+            responsable: document.getElementById("responsable").value.trim(),
+            tipo: document.getElementById("tipo").value,
+            fecha: document.getElementById("fecha").value,
+            estatus: "Abierto",
+            auditoria: document.getElementById("auditoria").value
+          };
+
+          hallazgos.push(nuevo);
+          guardar();
+
+          mostrar();
+
+          this.reset();
+        });
+
+      mostrar();
+    </script>
+  </body>
+</html>
